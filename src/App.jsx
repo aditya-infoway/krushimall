@@ -44,7 +44,7 @@ import VendorFollowup from "./pages/Vendorfollowup.jsx";
 // import { requestNotificationPermission } from "./firebase-messaging";
 import UsedWebsiteVariant from "./pages/usedwebsitevariant/index.jsx";
 import BottomNavigation from "./components/BottomNavigation.jsx";
-import splashImage from "./assets/app-assets/splash.png";
+import splashImage from "./assets/splash.png";
 import CategoryDetail from "./pages/CategoryDetail";
 import Equipment from "./pages/Equipments.jsx";
 import EquipmentDetails from "./pages/EquipmentDetails.jsx";

@@ -617,7 +617,11 @@ export default function BasicInformation({
 
       availableStates: productData.availableStates || [],
       availableDistricts: productData.availableDistricts || [],
-      availableDealers: productData.availableDealers || [],
+            dealerName: productData.dealerName,
+      dealerMobile: productData.dealerMobile,
+      dealerEmail: productData.dealerEmail,
+      dealerGstNo: productData.dealerGstNo,
+      dealerAddress: productData.dealerAddress,
 
       stockStatus: productData.stockStatus,
       isUpcoming: productData.isUpcoming,
@@ -686,7 +690,11 @@ export default function BasicInformation({
         customColorCode: data.customColorCode,
         availableStates: data.availableStates,
         availableDistricts: data.availableDistricts,
-        availableDealers: data.availableDealers,
+              dealerName: data.dealerName,
+        dealerMobile: data.dealerMobile,
+        dealerEmail: data.dealerEmail,
+        dealerGstNo: data.dealerGstNo,
+        dealerAddress: data.dealerAddress,
         stockStatus: data.stockStatus,
         seoTitle: data.seoTitle,
         seoUrl: data.seoUrl,
@@ -1134,7 +1142,7 @@ export default function BasicInformation({
                   Select where this tractor is available
                 </p>
 
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-5">
+                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
                   <div>
                     <label className="block text-xs font-semibold text-gray-700 mb-1.5">
                       Country
@@ -1227,34 +1235,7 @@ export default function BasicInformation({
                     )}
                   </div>
 
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-700 mb-1.5">
-                      Available Dealers <span className="text-red-500">*</span>
-                    </label>
-                    <Controller
-                      name="availableDealers"
-                      control={control}
-                      render={({ field }) => (
-                        <Select
-                          options={dealerOptions}
-                          isMulti
-                          styles={selectStyles}
-                          placeholder="Search Dealers"
-                          value={dealerOptions.filter((o) =>
-                            field.value?.includes(o.value),
-                          )}
-                          onChange={(selected) =>
-                            field.onChange(selected?.map((s) => s.value) || [])
-                          }
-                        />
-                      )}
-                    />
-                    {errors?.availableDealers && (
-                      <p className="mt-1 text-xs text-red-600">
-                        {errors.availableDealers.message}
-                      </p>
-                    )}
-                  </div>
+                  
 
                   <Controller
                     name="stockStatus"
@@ -1274,6 +1255,51 @@ export default function BasicInformation({
                         error={errors?.stockStatus?.message}
                       />
                     )}
+                  />
+                </div>
+
+              <h4 className="text-base font-semibold text-gray-900 mt-8 mb-4">
+                  Dealer Details
+                </h4>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+                  <Input
+                    {...register("dealerName")}
+                    label="Dealer Name *"
+                    placeholder="Enter dealer name"
+                    error={errors?.dealerName?.message}
+                  />
+
+                  <Input
+                    {...register("dealerMobile")}
+                    label="Mobile Number *"
+                    type="tel"
+                    inputMode="numeric"
+                    placeholder="Enter mobile number"
+                    error={errors?.dealerMobile?.message}
+                  />
+
+                  <Input
+                    {...register("dealerEmail")}
+                    label="Email *"
+                    type="email"
+                    placeholder="Enter email"
+                    error={errors?.dealerEmail?.message}
+                  />
+
+                  <Input
+                    {...register("dealerGstNo")}
+                    label="GST No. (Optional)"
+                    placeholder="Enter GST number"
+                    error={errors?.dealerGstNo?.message}
+                  />
+
+                  <Textarea
+                    {...register("dealerAddress")}
+                    label="Address *"
+                    placeholder="Enter dealer address"
+                    rows={3}
+                    className="md:col-span-2 lg:col-span-4"
+                    error={errors?.dealerAddress?.message}
                   />
                 </div>
               </div>
