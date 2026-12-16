@@ -38,6 +38,11 @@ import {
   // ThumbsUp,
   Eye,
   ShoppingCart,
+    // Star,
+  User,
+  Mail,
+  FileText,
+  // Calendar as CalendarIcon,
 } from "lucide-react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import EnquiryModal from "../components/EnquiryModal";
@@ -117,7 +122,7 @@ const getFieldValue = (obj, fieldNames) => {
   return null;
 };
 
-const DetailRow = ({ label, value, last = false }) => {
+const DetailRow = ({ label, value, last = false, plain = false }) => {
   if (!hasValidValue(value)) return null;
 
   return (
@@ -127,7 +132,11 @@ const DetailRow = ({ label, value, last = false }) => {
       }`}
     >
       <span className="text-gray-500 text-sm">{label}</span>
-      <span className="font-semibold text-gray-900 text-sm capitalize text-right max-w-[55%]">
+      <span
+        className={`font-semibold text-gray-900 text-sm text-right max-w-[55%] ${
+          plain ? "break-all" : "capitalize"
+        }`}
+      >
         {value}
       </span>
     </div>
@@ -883,9 +892,16 @@ const TractorDetails = () => {
     currency: hasValidValue(d.currency) ? d.currency : null,
 
     // Dealer availability
+        // Dealer availability
     availableStates: d.availableStates || [],
     availableDistricts: d.availableDistricts || [],
-    availableDealers: d.availableDealers || [],
+
+    // Dealer information
+    dealerName: hasValidValue(d.dealerName) ? d.dealerName : null,
+    dealerMobile: hasValidValue(d.dealerMobile) ? d.dealerMobile : null,
+    dealerEmail: hasValidValue(d.dealerEmail) ? d.dealerEmail : null,
+    dealerGstNo: hasValidValue(d.dealerGstNo) ? d.dealerGstNo : null,
+    dealerAddress: hasValidValue(d.dealerAddress) ? d.dealerAddress : null,
 
     // Similar & Related Products
     similar: (d.similarProducts ?? [])
@@ -1865,63 +1881,98 @@ const PricingTab = ({ tractor }) => (
 );
 
 // 8. Dealer Info Tab
-const DealerTab = ({ tractor }) => (
-  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-    {tractor.availableStates.length > 0 && (
-      <SectionCard title="Dealer Availability" icon={MapPin}>
-        <div className="space-y-4">
-          {tractor.availableStates.length > 0 && (
-            <div>
-              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
-                States
-              </p>
-              <BadgeList
-                items={tractor.availableStates.map((s) => s?.name || s)}
-              />
-            </div>
-          )}
-          {tractor.availableDistricts.length > 0 && (
-            <div>
-              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
-                Districts
-              </p>
-              <BadgeList
-                items={tractor.availableDistricts.map((d) => d?.name || d)}
-              />
-            </div>
-          )}
-        </div>
-      </SectionCard>
-    )}
+// 8. Dealer Info Tab
+const DealerTab = ({ tractor }) => {
+  const hasAvailability =
+    tractor.availableStates.length > 0 ||
+    tractor.availableDistricts.length > 0;
 
-    {tractor.availableDealers.length > 0 && (
-      <SectionCard title="Authorized Dealers" icon={Store}>
-        <div className="space-y-3">
-          {tractor.availableDealers.map((dealer, i) => (
-            <div
-              key={i}
-              className="flex items-center gap-3 p-3 bg-gray-50 rounded-xl"
-            >
-              <div className="w-9 h-9 rounded-full bg-green-100 flex items-center justify-center shrink-0">
-                <MapPin size={16} className="text-green-600" />
-              </div>
+  const hasDealerInfo = [
+    tractor.dealerName,
+    tractor.dealerMobile,
+    tractor.dealerEmail,
+    tractor.dealerGstNo,
+    tractor.dealerAddress,
+  ].some((v) => hasValidValue(v));
+
+  if (!hasAvailability && !hasDealerInfo) {
+    return (
+      <p className="text-sm text-gray-500">
+        Dealer information is not available for this product.
+      </p>
+    );
+  }
+
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      {hasAvailability && (
+        <SectionCard title="Dealer Availability" icon={MapPin}>
+          <div className="space-y-4">
+            {tractor.availableStates.length > 0 && (
               <div>
-                <p className="font-semibold text-gray-900 text-sm">
-                  {dealer?.name || dealer}
+                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
+                  States
                 </p>
-                {dealer?.location && (
-                  <p className="text-xs text-gray-500">{dealer.location}</p>
-                )}
-                {dealer?.phone && (
-                  <p className="text-xs text-gray-500">{dealer.phone}</p>
-                )}
+                <BadgeList
+                  items={tractor.availableStates.map((s) => s?.name || s)}
+                />
               </div>
-            </div>
-          ))}
-        </div>
-      </SectionCard>
-    )}
-  </div>
-);
+            )}
+            {tractor.availableDistricts.length > 0 && (
+              <div>
+                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
+                  Districts
+                </p>
+                <BadgeList
+                  items={tractor.availableDistricts.map((d) => d?.name || d)}
+                />
+              </div>
+            )}
+          </div>
+        </SectionCard>
+      )}
+
+      {hasDealerInfo && (
+        <SectionCard title="Dealer Information" icon={Store}>
+          <DetailRow label="Dealer Name" value={tractor.dealerName} />
+          <DetailRow
+            label="Mobile Number"
+            plain
+            value={
+              tractor.dealerMobile && (
+                <a
+                  href={`tel:${tractor.dealerMobile}`}
+                  className="text-green-700 hover:underline"
+                >
+                  {tractor.dealerMobile}
+                </a>
+              )
+            }
+          />
+          <DetailRow
+            label="Email"
+            plain
+            value={
+              tractor.dealerEmail && (
+                <a
+                  href={`mailto:${tractor.dealerEmail}`}
+                  className="text-green-700 hover:underline"
+                >
+                  {tractor.dealerEmail}
+                </a>
+              )
+            }
+          />
+          <DetailRow label="GST No." plain value={tractor.dealerGstNo} />
+          <DetailRow
+            label="Address"
+            value={tractor.dealerAddress}
+            last
+          />
+        </SectionCard>
+      )}
+    </div>
+  );
+};
 
 export default TractorDetails;
