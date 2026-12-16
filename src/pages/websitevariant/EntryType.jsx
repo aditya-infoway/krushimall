@@ -178,7 +178,7 @@ export default function EntryType({
 
   const handleNext = () => {
     if (mode === "auto" && !sourceId) {
-      toast.error("Pehle ek variant select karo");
+      toast.error("Please select a variant first");
       return;
     }
     onComplete?.(step);
