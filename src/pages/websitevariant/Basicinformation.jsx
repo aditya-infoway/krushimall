@@ -544,11 +544,11 @@ export default function BasicInformation({
     try {
       const [categoryRes, brandRes, modelRes, modelYearRes, variantRes] =
         await Promise.all([
-          apiHelper.get("/web/categories"),
-          apiHelper.get("/web/brands"),
-          apiHelper.get("/web/models"),
-          apiHelper.get("/web/model-years"),
-          apiHelper.get("/web/variants"),
+          apiHelper.get("/vendor-web/master/categories"),
+          apiHelper.get("/vendor-web/master/brands"),
+          apiHelper.get("/vendor-web/master/models"),
+          apiHelper.get("/vendor-web/master/model-years"),
+          apiHelper.get("/vendor-web/master/variants"),
         ]);
 
       setCategories(categoryRes.data || categoryRes);
@@ -617,7 +617,7 @@ export default function BasicInformation({
 
       availableStates: productData.availableStates || [],
       availableDistricts: productData.availableDistricts || [],
-            dealerName: productData.dealerName,
+      dealerName: productData.dealerName,
       dealerMobile: productData.dealerMobile,
       dealerEmail: productData.dealerEmail,
       dealerGstNo: productData.dealerGstNo,
@@ -690,7 +690,7 @@ export default function BasicInformation({
         customColorCode: data.customColorCode,
         availableStates: data.availableStates,
         availableDistricts: data.availableDistricts,
-              dealerName: data.dealerName,
+        dealerName: data.dealerName,
         dealerMobile: data.dealerMobile,
         dealerEmail: data.dealerEmail,
         dealerGstNo: data.dealerGstNo,
@@ -1142,7 +1142,7 @@ export default function BasicInformation({
                   Select where this tractor is available
                 </p>
 
-                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
                   <div>
                     <label className="block text-xs font-semibold text-gray-700 mb-1.5">
                       Country
@@ -1235,8 +1235,6 @@ export default function BasicInformation({
                     )}
                   </div>
 
-                  
-
                   <Controller
                     name="stockStatus"
                     control={control}
@@ -1258,7 +1256,7 @@ export default function BasicInformation({
                   />
                 </div>
 
-              <h4 className="text-base font-semibold text-gray-900 mt-8 mb-4">
+                <h4 className="text-base font-semibold text-gray-900 mt-8 mb-4">
                   Dealer Details
                 </h4>
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">

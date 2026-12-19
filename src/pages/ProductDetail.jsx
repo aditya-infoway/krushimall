@@ -129,6 +129,8 @@ const ReviewCard = ({ review }) => {
 
 // Reviews Section Component
 const ReviewsSection = ({ productId }) => {
+  const { isAuthenticated } = useAuth();
+  const navigate = useNavigate();
   const [reviews, setReviews] = useState([]);
   const [rating, setRating] = useState(0);
   const [userName, setUserName] = useState("");
@@ -137,49 +139,26 @@ const ReviewsSection = ({ productId }) => {
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   const [loading, setLoading] = useState(true);
+  const [summary, setSummary] = useState({ averageRating: 0, totalReviews: 0 });
 
   // Fetch Reviews
   useEffect(() => {
     const fetchReviews = async () => {
+      if (!productId) return;
       try {
         setLoading(true);
-        // Replace with your actual API call
-        // const response = await apiHelper.get(`/reviews/product/${productId}`);
-        // setReviews(response.data);
+        setError("");
+        const res = await apiHelper.get(
+          `/web/reviews/PRODUCT/${productId}?page=1&limit=10`,
+        );
+        const data = res?.data ?? res;
 
-        // Sample data
-        setTimeout(() => {
-          setReviews([
-            {
-              id: 1,
-              userName: "Rajesh Kumar",
-              rating: 5,
-              comment:
-                "Excellent product! Great quality and performance. Perfect for my needs.",
-              createdAt: "2026-06-15T10:30:00",
-            },
-            {
-              id: 2,
-              userName: "Priya Singh",
-              rating: 4,
-              comment:
-                "Good value for money. Works as expected and easy to install.",
-              createdAt: "2026-06-10T14:20:00",
-            },
-            {
-              id: 3,
-              userName: "Amit Patel",
-              rating: 5,
-              comment:
-                "Best investment for my vehicle. After-sales service is excellent.",
-              createdAt: "2026-06-05T09:15:00",
-            },
-          ]);
-          setLoading(false);
-        }, 500);
-      } catch (error) {
-        console.error("Error fetching reviews:", error);
-        setError("Failed to load reviews");
+        setReviews(data?.reviews || []);
+        setSummary(data?.summary || { averageRating: 0, totalReviews: 0 });
+      } catch (err) {
+        console.error("Error fetching reviews:", err);
+        setError(err?.message || "Failed to load reviews");
+      } finally {
         setLoading(false);
       }
     };
@@ -189,6 +168,12 @@ const ReviewsSection = ({ productId }) => {
   // Submit Review
   const handleSubmitReview = async (e) => {
     e.preventDefault();
+
+    if (!isAuthenticated) {
+      showErrorToast("Please login to submit a review");
+      navigate(`/login?redirect=/product/${productId}`);
+      return;
+    }
 
     if (rating === 0) {
       setError("Please select a rating");
@@ -207,45 +192,37 @@ const ReviewsSection = ({ productId }) => {
     setIsSubmitting(true);
 
     try {
-      // Replace with your actual API call
-      // await apiHelper.post('/reviews/product', {
-      //   productId,
-      //   userName: userName.trim() || "Anonymous",
-      //   rating,
-      //   comment: comment.trim()
-      // });
-
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-
-      const newReview = {
-        id: Date.now(),
-        userName: userName.trim() || "Anonymous User",
+      await apiHelper.post("/web/reviews", {
+        productType: "PRODUCT",
+        productId: Number(productId),
         rating,
         comment: comment.trim(),
-        createdAt: new Date().toISOString(),
-      };
+        userName: userName.trim(),
+      });
 
-      setReviews([newReview, ...reviews]);
+      const res = await apiHelper.get(
+        `/web/reviews/PRODUCT/${productId}?page=1&limit=10`,
+      );
+      const data = res?.data ?? res;
+      setReviews(data?.reviews || []);
+      setSummary(data?.summary || { averageRating: 0, totalReviews: 0 });
+
       setSuccessMessage("Thank you! Your review has been submitted.");
       setRating(0);
       setUserName("");
       setComment("");
-
       setTimeout(() => setSuccessMessage(""), 3000);
     } catch (error) {
       console.error("Error submitting review:", error);
-      setError("Failed to submit review. Please try again.");
+      setError(
+        error?.response?.data?.message ||
+          error?.message ||
+          "Failed to submit review. Please try again.",
+      );
     } finally {
       setIsSubmitting(false);
     }
   };
-
-  // Calculate Statistics
-  const totalReviews = reviews.length;
-  const averageRating =
-    totalReviews > 0
-      ? reviews.reduce((acc, r) => acc + r.rating, 0) / totalReviews
-      : 0;
 
   if (loading) {
     return (
@@ -270,13 +247,13 @@ const ReviewsSection = ({ productId }) => {
         <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
           <div className="flex items-center gap-3 pb-6 border-b border-gray-100">
             <div className="text-4xl font-bold text-gray-900">
-              {averageRating.toFixed(1)}
+              {summary.averageRating.toFixed(1)}
             </div>
             <div>
-              <StarRating rating={averageRating} readonly size="md" />
+              <StarRating rating={summary.averageRating} readonly size="md" />
               <p className="text-sm text-gray-500 mt-1">
-                Based on {totalReviews}{" "}
-                {totalReviews === 1 ? "review" : "reviews"}
+                Based on {summary.totalReviews}{" "}
+                {summary.totalReviews === 1 ? "review" : "reviews"}
               </p>
             </div>
           </div>
@@ -321,7 +298,7 @@ const ReviewsSection = ({ productId }) => {
                 onRatingChange={setRating}
                 size="lg"
               />
-              {rating === 0 && error && (
+              {rating === 0 && error === "Please select a rating" && (
                 <p className="text-red-500 text-xs mt-1">
                   Please select a rating
                 </p>
@@ -860,7 +837,7 @@ const ProductDetail = () => {
             </span>
           </button>
         </div>
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8 mb-8 lg:mb-12">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8 mb-8 lg:mb-12">
           {/* Column 1: Gallery Design */}
           {/* Column 1: Gallery - Hover Zoom on Image */}
           <div className="lg:col-span-1">
@@ -915,7 +892,7 @@ const ProductDetail = () => {
           </div>
           {/* Column 2: Product Info & Features */}
           <div className="lg:col-span-1">
-        <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm lg:h-full flex flex-col">
+            <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm lg:h-full flex flex-col">
               <div className="text-xs uppercase tracking-wider font-bold text-green-600 mb-2">
                 {product.brand}
               </div>

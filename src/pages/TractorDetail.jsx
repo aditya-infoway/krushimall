@@ -38,7 +38,7 @@ import {
   // ThumbsUp,
   Eye,
   ShoppingCart,
-    // Star,
+  // Star,
   User,
   Mail,
   FileText,
@@ -53,7 +53,7 @@ import {
   showWishlistAddedToast,
   showWishlistRemovedToast,
   showLoginRequiredToast,
-} from "../utils/toast.jsx";  
+} from "../utils/toast.jsx";
 
 const hasValidValue = (value) => {
   return (
@@ -346,6 +346,8 @@ const ReviewCard = ({ review }) => {
 
 // Reviews Section Component
 const ReviewsSection = ({ tractorId }) => {
+  const { isAuthenticated } = useAuth();
+  const navigate = useNavigate();
   const [reviews, setReviews] = useState([]);
   const [rating, setRating] = useState(0);
   const [userName, setUserName] = useState("");
@@ -354,49 +356,27 @@ const ReviewsSection = ({ tractorId }) => {
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   const [loading, setLoading] = useState(true);
+  const [summary, setSummary] = useState({ averageRating: 0, totalReviews: 0 });
 
   // Fetch Reviews
   useEffect(() => {
     const fetchReviews = async () => {
+      if (!tractorId) return;
       try {
         setLoading(true);
-        // Replace with your actual API call
-        // const response = await apiHelper.get(`/reviews/tractor/${tractorId}`);
-        // setReviews(response.data);
+        setError("");
+        // Note: uses apiHelper (already has /api or not depending on your apiHelper config)
+        const res = await apiHelper.get(
+          `/web/reviews/TRACTOR/${tractorId}?page=1&limit=10`,
+        );
+        const data = res?.data ?? res;
 
-        // Sample data
-        setTimeout(() => {
-          setReviews([
-            {
-              id: 1,
-              userName: "Rajesh Kumar",
-              rating: 5,
-              comment:
-                "Excellent tractor! Great performance and fuel efficiency. Perfect for my farm.",
-              createdAt: "2026-06-15T10:30:00",
-            },
-            {
-              id: 2,
-              userName: "Priya Singh",
-              rating: 4,
-              comment:
-                "Good value for money. Smooth transmission and powerful engine.",
-              createdAt: "2026-06-10T14:20:00",
-            },
-            {
-              id: 3,
-              userName: "Amit Patel",
-              rating: 5,
-              comment:
-                "Best investment for my farm. After-sales service is excellent.",
-              createdAt: "2026-06-05T09:15:00",
-            },
-          ]);
-          setLoading(false);
-        }, 500);
+        setReviews(data?.reviews || []);
+        setSummary(data?.summary || { averageRating: 0, totalReviews: 0 });
       } catch (error) {
         console.error("Error fetching reviews:", error);
-        setError("Failed to load reviews");
+        setError(error?.message || "Failed to load reviews");
+      } finally {
         setLoading(false);
       }
     };
@@ -406,6 +386,12 @@ const ReviewsSection = ({ tractorId }) => {
   // Submit Review
   const handleSubmitReview = async (e) => {
     e.preventDefault();
+
+    if (!isAuthenticated) {
+      showLoginRequiredToast();
+      navigate(`/login?redirect=/tractor/${tractorId}`);
+      return;
+    }
 
     if (rating === 0) {
       setError("Please select a rating");
@@ -424,45 +410,38 @@ const ReviewsSection = ({ tractorId }) => {
     setIsSubmitting(true);
 
     try {
-      // Replace with your actual API call
-      // await apiHelper.post('/reviews/tractor', {
-      //   tractorId,
-      //   userName: userName.trim() || "Anonymous",
-      //   rating,
-      //   comment: comment.trim()
-      // });
-
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-
-      const newReview = {
-        id: Date.now(),
-        userName: userName.trim() || "Anonymous User",
+      await apiHelper.post("/web/reviews", {
+        productType: "TRACTOR",
+        productId: Number(tractorId),
         rating,
         comment: comment.trim(),
-        createdAt: new Date().toISOString(),
-      };
+        userName: userName.trim(),
+      });
 
-      setReviews([newReview, ...reviews]);
+      // re-fetch list + summary
+      const res = await apiHelper.get(
+        `/web/reviews/TRACTOR/${tractorId}?page=1&limit=10`,
+      );
+      const data = res?.data ?? res;
+      setReviews(data?.reviews || []);
+      setSummary(data?.summary || { averageRating: 0, totalReviews: 0 });
+
       setSuccessMessage("Thank you! Your review has been submitted.");
       setRating(0);
       setUserName("");
       setComment("");
-
       setTimeout(() => setSuccessMessage(""), 3000);
     } catch (error) {
       console.error("Error submitting review:", error);
-      setError("Failed to submit review. Please try again.");
+      setError(
+        error?.response?.data?.message ||
+          error?.message ||
+          "Failed to submit review. Please try again.",
+      );
     } finally {
       setIsSubmitting(false);
     }
   };
-
-  // Calculate Statistics
-  const totalReviews = reviews.length;
-  const averageRating =
-    totalReviews > 0
-      ? reviews.reduce((acc, r) => acc + r.rating, 0) / totalReviews
-      : 0;
 
   if (loading) {
     return (
@@ -487,13 +466,13 @@ const ReviewsSection = ({ tractorId }) => {
         <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
           <div className="flex items-center gap-3 pb-6 border-b border-gray-100">
             <div className="text-4xl font-bold text-gray-900">
-              {averageRating.toFixed(1)}
+              {summary.averageRating.toFixed(1)}
             </div>
             <div>
-              <StarRating rating={averageRating} readonly size="md" />
+              <StarRating rating={summary.averageRating} readonly size="md" />
               <p className="text-sm text-gray-500 mt-1">
-                Based on {totalReviews}{" "}
-                {totalReviews === 1 ? "review" : "reviews"}
+                Based on {summary.totalReviews}{" "}
+                {summary.totalReviews === 1 ? "review" : "reviews"}
               </p>
             </div>
           </div>
@@ -538,7 +517,7 @@ const ReviewsSection = ({ tractorId }) => {
                 onRatingChange={setRating}
                 size="lg"
               />
-              {rating === 0 && error && (
+              {rating === 0 && error === "Please select a rating" && (
                 <p className="text-red-500 text-xs mt-1">
                   Please select a rating
                 </p>
@@ -892,7 +871,7 @@ const TractorDetails = () => {
     currency: hasValidValue(d.currency) ? d.currency : null,
 
     // Dealer availability
-        // Dealer availability
+    // Dealer availability
     availableStates: d.availableStates || [],
     availableDistricts: d.availableDistricts || [],
 
@@ -935,20 +914,20 @@ const TractorDetails = () => {
     image: tractor.images[0],
   };
 
-const handleWishlistClick = () => {
-  if (!isAuthenticated) {
-    showLoginRequiredToast();
-    navigate(`/login?redirect=/tractor/${id}`);
-    return;
-  }
-  const alreadyInWishlist = isInWishlist(Number(id), "variant");   // ✅ check pehle
-  toggleWishlist(wishlistProduct, "variant");
-  if (alreadyInWishlist) {
-    showWishlistRemovedToast(tractor.name);
-  } else {
-    showWishlistAddedToast(tractor.name);
-  }
-};
+  const handleWishlistClick = () => {
+    if (!isAuthenticated) {
+      showLoginRequiredToast();
+      navigate(`/login?redirect=/tractor/${id}`);
+      return;
+    }
+    const alreadyInWishlist = isInWishlist(Number(id), "variant"); // ✅ check pehle
+    toggleWishlist(wishlistProduct, "variant");
+    if (alreadyInWishlist) {
+      showWishlistRemovedToast(tractor.name);
+    } else {
+      showWishlistAddedToast(tractor.name);
+    }
+  };
 
   // ─── Auto Slider ──────────────────────────────────────────────────────────
   useEffect(() => {
@@ -1884,8 +1863,7 @@ const PricingTab = ({ tractor }) => (
 // 8. Dealer Info Tab
 const DealerTab = ({ tractor }) => {
   const hasAvailability =
-    tractor.availableStates.length > 0 ||
-    tractor.availableDistricts.length > 0;
+    tractor.availableStates.length > 0 || tractor.availableDistricts.length > 0;
 
   const hasDealerInfo = [
     tractor.dealerName,
@@ -1964,11 +1942,7 @@ const DealerTab = ({ tractor }) => {
             }
           />
           <DetailRow label="GST No." plain value={tractor.dealerGstNo} />
-          <DetailRow
-            label="Address"
-            value={tractor.dealerAddress}
-            last
-          />
+          <DetailRow label="Address" value={tractor.dealerAddress} last />
         </SectionCard>
       )}
     </div>

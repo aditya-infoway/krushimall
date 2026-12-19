@@ -25,6 +25,7 @@ import {
   CalendarCheck,
   Store,
   Cog,
+  PhoneCall,
 } from "lucide-react";
 import { useCart } from "../context/CartContext";
 import { useAuth } from "../context/AuthContext";
@@ -341,6 +342,12 @@ const Navbar = () => {
       label: "Services",
       href: "/Service",
       icon: Tag,
+      color: "from-green-600 to-green-700",
+    },
+    {
+      label: "Contact Us",
+      href: "/contact",
+      icon: PhoneCall,
       color: "from-green-600 to-green-700",
     },
   ];

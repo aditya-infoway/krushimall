@@ -19,6 +19,7 @@ import {
   Home,
   AlertCircle,
   ChevronDown,
+  Tag,
 } from "lucide-react";
 import { showSuccessToast, showErrorToast } from "../utils/toast";
 import { Country, State, City } from "country-state-city";
@@ -51,6 +52,9 @@ const Register = () => {
   const [selectedDistrict, setSelectedDistrict] = useState(null);
   const [selectedCity, setSelectedCity] = useState(null);
 
+  const [brands, setBrands] = useState([]);
+  const [selectedBrand, setSelectedBrand] = useState(null);
+
   const [formData, setFormData] = useState({
     // Step 1: Personal Info
     fullName: "",
@@ -72,6 +76,7 @@ const Register = () => {
 
     // Step 4: OTP
     otp: "",
+    brandId: "",
   });
 
   const [errors, setErrors] = useState({});
@@ -80,6 +85,28 @@ const Register = () => {
   useEffect(() => {
     setCountries(Country.getAllCountries());
   }, []);
+
+  // 🔹 fetch Vendor-Admin-created brands for Tractor vendor dropdown
+  useEffect(() => {
+    if (registerType !== "vendor" || vendorType !== "Vehicle") return;
+    if (brands.length) return;
+
+    (async () => {
+      try {
+        const res = await apiHelper.get("/webauth/vendor-brands");
+        setBrands(res?.data || []);
+      } catch (err) {
+        console.error("Failed to load vendor brands:", err);
+      }
+    })();
+  }, [registerType, vendorType]);
+
+  useEffect(() => {
+    if (vendorType !== "Vehicle") {
+      setSelectedBrand(null);
+      setFormData((prev) => ({ ...prev, brandId: "" }));
+    }
+  }, [vendorType]);
 
   // Timer for OTP resend
   useEffect(() => {
@@ -169,6 +196,14 @@ const Register = () => {
       newErrors.phone = "Please enter a valid phone number";
     }
 
+    if (
+      registerType === "vendor" &&
+      vendorType === "Vehicle" &&
+      !formData.brandId
+    ) {
+      newErrors.brandId = "Brand is required";
+    }
+
     return newErrors;
   };
 
@@ -250,6 +285,10 @@ const Register = () => {
         ...(registerType === "vendor" && {
           vendorType,
           vehicleType: vendorType === "Vehicle" ? vehicleType : null,
+          brandId:
+            registerType === "vendor" && vendorType === "Vehicle"
+              ? Number(formData.brandId)
+              : null,
         }),
 
         name: formData.fullName,
@@ -585,7 +624,7 @@ const Register = () => {
                           className="h-5 w-5 text-green-600 focus:ring-green-500"
                         />
 
-                        <span className="text-sm text-gray-700">Vehicle</span>
+                        <span className="text-sm text-gray-700">Tractor</span>
                       </label>
 
                       {/* Spare Parts */}
@@ -618,9 +657,9 @@ const Register = () => {
                         <span className="text-sm text-gray-700">Service</span>
                       </label>
 
- <label className="flex items-center gap-2 cursor-pointer">
+                      <label className="flex items-center gap-2 cursor-pointer">
                         <input
-                        type="radio"
+                          type="radio"
                           name="vendorType"
                           value="Equipment"
                           checked={vendorType === "Equipment"}
@@ -630,59 +669,82 @@ const Register = () => {
 
                         <span className="text-sm text-gray-700">Equipment</span>
                       </label>
-
                     </div>
                   </div>
 
-                  {/* Vehicle Type */}
+                  {/* Vehicle Type + Brand */}
                   {vendorType === "Vehicle" && (
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-3">
-                        Vehicle Type <span className="text-red-500">*</span>
-                      </label>
-
-                      <div className="flex gap-6 mb-3">
-                        {/* New */}
-                        <label className="flex items-center gap-2 cursor-pointer">
-                          <input
-                            type="radio"
-                            name="vehicleType"
-                            value="New"
-                            checked={vehicleType === "New"}
-                            onChange={() => setVehicleType("New")}
-                            className="h-5 w-5 text-green-600 focus:ring-green-500"
-                          />
-
-                          <span className="text-sm text-gray-700">New</span>
+                    <>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-3">
+                          Vehicle Type <span className="text-red-500">*</span>
                         </label>
 
-                        {/* Used */}
-                        <label className="flex items-center gap-2 cursor-pointer">
-                          <input
-                            type="radio"
-                            name="vehicleType"
-                            value="Used"
-                            checked={vehicleType === "Used"}
-                            onChange={() => setVehicleType("Used")}
-                            className="h-5 w-5 text-green-600 focus:ring-green-500"
-                          />
+                        <div className="flex gap-6 mb-3">
+                          {/* New */}
+                          <label className="flex items-center gap-2 cursor-pointer">
+                            <input
+                              type="radio"
+                              name="vehicleType"
+                              value="New"
+                              checked={vehicleType === "New"}
+                              onChange={() => setVehicleType("New")}
+                              className="h-5 w-5 text-green-600 focus:ring-green-500"
+                            />
+                            <span className="text-sm text-gray-700">New</span>
+                          </label>
 
-                          <span className="text-sm text-gray-700">Used</span>
-                        </label>
+                          {/* Used */}
+                          <label className="flex items-center gap-2 cursor-pointer">
+                            <input
+                              type="radio"
+                              name="vehicleType"
+                              value="Used"
+                              checked={vehicleType === "Used"}
+                              onChange={() => setVehicleType("Used")}
+                              className="h-5 w-5 text-green-600 focus:ring-green-500"
+                            />
+                            <span className="text-sm text-gray-700">Used</span>
+                          </label>
+                        </div>
                       </div>
-                    </div>
+
+                      {/* 🔹 Brand dropdown (from Vendor Admin brands) */}
+                      {step === 1 && (
+                        <div className="mt-5">
+                          <ComboboxWrapper
+                            label="Brand"
+                            value={selectedBrand}
+                            onChange={(val) => {
+                              setSelectedBrand(val);
+                              setFormData((prev) => ({
+                                ...prev,
+                                brandId: val?.id || "",
+                              }));
+                              if (errors.brandId)
+                                setErrors((prev) => ({ ...prev, brandId: "" }));
+                            }}
+                            options={brands}
+                            placeholder="Select brand..."
+                            error={errors.brandId}
+                            icon={Tag}
+                            getLabel={(o) => o?.brandName || ""}
+                          />
+                        </div>
+                      )}
+                    </>
                   )}
                 </div>
               )}
               {/* Step 1: Personal Info (local only) */}
               {step === 1 && (
                 <form onSubmit={handleNextStep} className="space-y-4">
-                  <div>
+                  <div className="mt-2">
                     <label className="block text-sm font-medium text-gray-700 mb-1">
                       Full Name <span className="text-red-500">*</span>
                     </label>
                     <div className="relative">
-                      <User className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
+                      <User className="absolute left-3  top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
                       <input
                         type="text"
                         name="fullName"

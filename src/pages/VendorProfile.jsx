@@ -36,6 +36,7 @@ import {
   Plus,
   Wrench,
   AlertCircle,
+  Tag,
   MessageSquare,
 } from "lucide-react";
 import { showSuccessToast, showErrorToast } from "../utils/toast";
@@ -197,6 +198,9 @@ const VendorProfile = () => {
     city: "",
     address: "",
     pincode: "",
+
+    brandId: null,
+    brandName: "",
 
     // Business Info
     businessName: "",
@@ -395,6 +399,9 @@ const VendorProfile = () => {
         vehicleType: String(
           userData.vehicleType || prev.vehicleType || "",
         ).toLowerCase(),
+
+        brandId: userData.brandId || userData.brand?.id || null,
+        brandName: userData.brandName || userData.brand?.brandName || "",
 
         address: userData.address || prev.address,
         country: userData.country || prev.country,
@@ -1210,23 +1217,41 @@ const VendorProfile = () => {
                       </div>
                     </div>
 
-                    {/* Vehicle Type - Display Only */}
-                    {vendorData.vendorType === "vehicle" && (
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-700 mb-1.5">
-                          Vehicle Type
-                        </label>
-                        <div className="relative">
-                          <Truck className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-                          <input
-                            type="text"
-                            value={getVehicleTypeLabel(vendorData.vehicleType)}
-                            disabled
-                            className="w-full pl-10 pr-4 py-3 text-sm border border-gray-200 rounded-xl bg-gray-50 cursor-not-allowed"
-                          />
-                        </div>
-                      </div>
-                    )}
+                   {vendorData.vendorType === "vehicle" && (
+  <>
+    {/* Vehicle Type */}
+    <div>
+      <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+        Vehicle Type
+      </label>
+      <div className="relative">
+        <Truck className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+        <input
+          type="text"
+          value={getVehicleTypeLabel(vendorData.vehicleType)}
+          disabled
+          className="w-full pl-10 pr-4 py-3 text-sm border border-gray-200 rounded-xl bg-gray-50 cursor-not-allowed"
+        />
+      </div>
+    </div>
+
+    {/* Brand */}
+    <div>
+      <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+        Brand
+      </label>
+      <div className="relative">
+        <Tag className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+        <input
+          type="text"
+          value={vendorData.brandName || "—"}
+          disabled
+          className="w-full pl-10 pr-4 py-3 text-sm border border-gray-200 rounded-xl bg-gray-50 cursor-not-allowed"
+        />
+      </div>
+    </div>
+  </>
+)}
                   </div>
 
                   {isEditing && (

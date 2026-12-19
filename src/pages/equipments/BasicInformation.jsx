@@ -532,6 +532,63 @@ export default function BasicInformation({
   const watchState = watch("state");
   const watchDistrict = watch("district");
 
+ const API = {
+  category: "/vendor-web/master/implement-categories",
+  brand: "/vendor-web/master/implement-brands",
+  model: "/vendor-web/master/implement-models",
+  variant: "/vendor-web/master/implement-variants",
+};
+
+  const [categoryOptions, setCategoryOptions] = useState([]);
+  const [brandOptions, setBrandOptions] = useState([]);
+  const [modelOptions, setModelOptions] = useState([]);
+  const [variantOptions, setVariantOptions] = useState([]);
+  const [loadingMasters, setLoadingMasters] = useState(true);
+
+  const unwrap = (res) => {
+    const data = res?.data?.data ?? res?.data ?? res;
+    return Array.isArray(data) ? data : [];
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadMasters = async () => {
+      setLoadingMasters(true);
+      try {
+        const [catRes, brandRes, modelRes, variantRes] = await Promise.all([
+          apiHelper.get(API.category),
+          apiHelper.get(API.brand),
+          apiHelper.get(API.model),
+          apiHelper.get(API.variant),
+        ]);
+
+        if (cancelled) return;
+
+        const activeOnly = (arr) =>
+          arr.filter((i) => !i.status || i.status === "ACTIVE");
+
+        setCategoryOptions(activeOnly(unwrap(catRes)));
+        setBrandOptions(activeOnly(unwrap(brandRes)));
+        setModelOptions(activeOnly(unwrap(modelRes)));
+        setVariantOptions(activeOnly(unwrap(variantRes)));
+      } catch (err) {
+        console.error(
+          "Failed to load vendor master data:",
+          err?.response?.data || err,
+        );
+      } finally {
+        if (!cancelled) setLoadingMasters(false);
+      }
+    };
+
+    loadMasters();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   // Filter brands based on selected category
   const filteredBrands = brandOptions.filter(
     (item) => Number(item.categoryId) === Number(categoryId),
@@ -741,48 +798,46 @@ export default function BasicInformation({
       };
 
       // ONLY CREATE FOR NOW
-         let res;
-    const existingId = productData?.id
-      ? productData.id
-      : localStorage.getItem("vendorEquipmentId");
+      let res;
+      const existingId = productData?.id
+        ? productData.id
+        : localStorage.getItem("vendorEquipmentId");
 
-    if (existingId) {
-      try {
-        res = await apiHelper.put(
-          `/vendor-web/equipmentvariant/${existingId}`,
-          payload,
-        );
-      } catch (err) {
-        if (err?.response?.status === 404) {
-          res = await apiHelper.post("/vendor-web/equipmentvariant", payload);
-          if (res.data?.id) {
-            localStorage.setItem("vendorEquipmentId", res.data.id.toString());
+      if (existingId) {
+        try {
+          res = await apiHelper.put(
+            `/vendor-web/equipmentvariant/${existingId}`,
+            payload,
+          );
+        } catch (err) {
+          if (err?.response?.status === 404) {
+            res = await apiHelper.post("/vendor-web/equipmentvariant", payload);
+            if (res.data?.id) {
+              localStorage.setItem("vendorEquipmentId", res.data.id.toString());
+            }
+          } else {
+            throw err;
           }
-        } else {
-          throw err;
+        }
+      } else {
+        res = await apiHelper.post("/vendor-web/equipmentvariant", payload);
+        if (res.data?.id) {
+          localStorage.setItem("vendorEquipmentId", res.data.id.toString());
         }
       }
-    } else {
-      res = await apiHelper.post("/vendor-web/equipmentvariant", payload);
-      if (res.data?.id) {
-        localStorage.setItem("vendorEquipmentId", res.data.id.toString());
+
+      toast.success("Basic information saved!");
+
+      onProductSaved?.({
+        ...payload,
+        id: res?.data?.id || existingId,
+      });
+
+      if (onComplete) {
+        onComplete(step);
       }
-    }
 
-    
-
-    toast.success("Basic information saved!");
-
-    onProductSaved?.({
-      ...payload,
-      id: res?.data?.id || existingId,
-    });
-
-    if (onComplete) {
-      onComplete(step);
-    }
-
-    setCurrentStep(step + 1);
+      setCurrentStep(step + 1);
     } catch (error) {
       console.error("Create Equipment Variant Error:", error);
 
