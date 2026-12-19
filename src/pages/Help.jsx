@@ -7,7 +7,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { useState } from "react";
-
+import { Link } from "react-router-dom";
 const Help = () => {
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -168,12 +168,12 @@ const Help = () => {
               Our support team is ready to assist you
             </p>
             <div className="flex flex-wrap justify-center gap-4">
-              <a
-                href="/contact"
+              <Link
+                to="/contact"
                 className="h-12 px-6 bg-green-600 hover:bg-green-700 text-white font-semibold rounded-lg transition-colors flex items-center justify-center"
               >
                 Contact Us
-              </a>
+              </Link>
 
               <a
                 href="tel:+911234567890"
